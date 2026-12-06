@@ -32,6 +32,20 @@ import { FastifySchema, FastifySchemaCompiler, FastifySchemaValidationError, Fas
 import { FastifyServerFactory, FastifyServerFactoryHandler } from './types/server-factory'
 import { FastifyTypeProvider, FastifyTypeProviderDefault, SafePromiseLike } from './types/type-provider'
 import { ContextConfigDefault, HTTPMethods, RawReplyDefaultExpression, RawRequestDefaultExpression, RawServerBase, RawServerDefault, RequestBodyDefault, RequestHeadersDefault, RequestParamsDefault, RequestQuerystringDefault } from './types/utils'
+import type {
+  PluginGroupBuilder,
+  PluginGroupConflict,
+  PluginGroupDescriptor,
+  PluginGroupEntry,
+  PluginGroupHandle,
+  PluginGroupInput,
+  PluginGroupInstanceRef,
+  PluginGroupLoadResult,
+  PluginGroupOptions,
+  PluginGroupPublishedEntry,
+  PluginGroupSkippedEntry,
+  PluginGroupStatus
+} from './types/plugin-group'
 
 declare module '@fastify/error' {
   interface FastifyError {
@@ -234,7 +248,10 @@ declare namespace fastify {
     preCloseHookHandler, // './types/hooks'
     FastifyServerFactory, FastifyServerFactoryHandler, // './types/serverFactory'
     FastifyTypeProvider, FastifyTypeProviderDefault, SafePromiseLike, // './types/type-provider'
-    FastifyErrorCodes // './types/errors'
+    FastifyErrorCodes, // './types/errors'
+    PluginGroupLoadResult, PluginGroupStatus, PluginGroupConflict, PluginGroupInstanceRef,
+    PluginGroupBuilder, PluginGroupHandle, PluginGroupInput, PluginGroupOptions, PluginGroupEntry,
+    PluginGroupDescriptor, PluginGroupPublishedEntry, PluginGroupSkippedEntry // './types/plugin-group'
   }
   // named export
   // import { plugin } from 'plugin'

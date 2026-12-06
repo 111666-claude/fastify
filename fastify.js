@@ -34,7 +34,9 @@ const {
   kGenReqId,
   kErrorHandlerAlreadySet,
   kHandlerTimeout,
-  kLogController
+  kLogController,
+  kRouter,
+  kPluginGroupManager
 } = require('./lib/symbols.js')
 
 const { createServer } = require('./lib/server')
@@ -47,6 +49,7 @@ const SchemaController = require('./lib/schema-controller')
 const { Hooks, hookRunnerApplication, supportedHooks } = require('./lib/hooks')
 const { createChildLogger, defaultChildLoggerFactory, createLogger, createLogController, LogController } = require('./lib/logger-factory')
 const pluginUtils = require('./lib/plugin-utils.js')
+const pluginGroup = require('./lib/plugin-group.js')
 const { getGenReqId, reqIdGenFactory } = require('./lib/req-id-gen-factory.js')
 const { buildRouting, validateBodyLimitOption, buildRouterOptions } = require('./lib/route')
 const build404 = require('./lib/four-oh-four')
@@ -280,6 +283,22 @@ function fastify (serverOptions) {
     hasPlugin: function (name) {
       return this[pluginUtils.kRegisteredPlugins].includes(name) || this[kPluginNameChain].includes(name)
     },
+    // Atomic runtime loading of a group of plugins: the whole group is
+    // validated in an isolated sandbox first and published atomically. The
+    // resolved result carries status ('success' | 'failed' | 'cancelled' |
+    // 'duplicate') and structured conflicts, so callers can branch on
+    // result.ok without knowing the internal phases.
+    loadPluginGroup: function (group, options) {
+      return this[kPluginGroupManager].load(group, options)
+    },
+    // Alias that mirrors the existing `register` vocabulary.
+    registerGroup: function (group, options) {
+      return this[kPluginGroupManager].load(group, options)
+    },
+    // Fluent builder: app.pluginGroup({ prefix }).add(plugin, opts).load()
+    pluginGroup: function (spec) {
+      return pluginGroup.createPluginGroupBuilder(this, spec)
+    },
     // http server
     listen,
     server,
@@ -404,6 +423,12 @@ function fastify (serverOptions) {
   fastify[kAvvioBoot] = fastify.ready // the avvio ready function
   fastify.ready = ready // overwrite the avvio ready function
   fastify.printPlugins = avvio.prettyPrint.bind(avvio)
+
+  // Internal handles used by the atomic plugin-group loader. The router API
+  // owns the shared find-my-way instance; the manager runs the
+  // validate-then-publish transaction and the operation idempotency registry.
+  fastify[kRouter] = router
+  fastify[kPluginGroupManager] = pluginGroup.createPluginGroupManager(fastify)
 
   // cache the closing value, since we are checking it in an hot path
   avvio.once('preReady', () => {

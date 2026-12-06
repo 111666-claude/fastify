@@ -8,6 +8,12 @@ import { AddContentTypeParser, ConstructorAction, FastifyBodyParser, ProtoAction
 import { ApplicationHook, HookAsyncLookup, HookLookup, LifecycleHook, onCloseAsyncHookHandler, onCloseHookHandler, onErrorAsyncHookHandler, onErrorHookHandler, onListenAsyncHookHandler, onListenHookHandler, onReadyAsyncHookHandler, onReadyHookHandler, onRegisterHookHandler, onRequestAbortAsyncHookHandler, onRequestAbortHookHandler, onRequestAsyncHookHandler, onRequestHookHandler, onResponseAsyncHookHandler, onResponseHookHandler, onRouteHookHandler, onSendAsyncHookHandler, onSendHookHandler, onTimeoutAsyncHookHandler, onTimeoutHookHandler, preCloseAsyncHookHandler, preCloseHookHandler, preHandlerAsyncHookHandler, preHandlerHookHandler, preParsingAsyncHookHandler, preParsingHookHandler, preSerializationAsyncHookHandler, preSerializationHookHandler, preValidationAsyncHookHandler, preValidationHookHandler } from './hooks'
 import { FastifyBaseLogger, FastifyChildLoggerFactory } from './logger'
 import { FastifyRegister } from './register'
+import type {
+  PluginGroupBuilder,
+  PluginGroupInput,
+  PluginGroupLoadResult,
+  PluginGroupOptions
+} from './plugin-group'
 import { FastifyReply } from './reply'
 import { FastifyRequest } from './request'
 import { RouteGenericInterface, RouteHandlerMethod, RouteOptions, RouteShorthandMethod } from './route'
@@ -162,6 +168,18 @@ export interface FastifyInstance<
   hasRequestDecorator(decorator: string | symbol): boolean;
   hasReplyDecorator(decorator: string | symbol): boolean;
   hasPlugin(name: string): boolean;
+
+  /**
+   * Atomically load a group of plugins at runtime. The whole group is
+   * validated in an isolated sandbox first and published only when every
+   * entry succeeds; the resolved result reports `success`, `failed`,
+   * `cancelled` or `duplicate` with structured conflicts.
+   */
+  loadPluginGroup(group: PluginGroupInput, options?: PluginGroupOptions): Promise<PluginGroupLoadResult>;
+  /** Alias for {@link FastifyInstance.loadPluginGroup}. */
+  registerGroup(group: PluginGroupInput, options?: PluginGroupOptions): Promise<PluginGroupLoadResult>;
+  /** Fluent builder for a plugin group: `app.pluginGroup({ prefix }).add(p).load()`. */
+  pluginGroup(spec?: PluginGroupOptions): PluginGroupBuilder;
 
   addConstraintStrategy(strategy: ConstraintStrategy<FindMyWayVersion<RawServer>, unknown>): void;
   hasConstraintStrategy(strategyName: string): boolean;

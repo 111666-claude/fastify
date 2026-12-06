@@ -243,3 +243,92 @@ function yourPlugin (fastify, opts, done) {
 yourPlugin[Symbol.for('skip-override')] = true
 module.exports = yourPlugin
 ```
+
+### Atomic plugin groups
+<a id="atomic-plugin-groups"></a>
+
+`register` loads plugins one at a time through Avvio. When a group of plugins is
+loaded at runtime (for example during a hot replacement), a failure in a later
+entry can leave the routes and decorators of the earlier entries visible in the
+live graph. `loadPluginGroup` (and its alias `registerGroup`) loads a whole group
+with validate-then-publish semantics:
+
+1. The group is normalized and its dependencies, declared names and prefix
+   scopes are checked as a whole (including a dependency-first ordering).
+2. The entire group is executed inside an isolated, fully booted sandbox. Every
+   route and 404 record is captured with its finalized context. The live
+   instance is not modified while the sandbox runs.
+3. The captured records are checked against the live routers for conflicts and
+   then merged into the live routers in a single synchronous commit, so the
+   group appears atomically.
+
+A failed or cancelled load leaves the previous plugin graph exactly as it was.
+The resolved result tells the caller the outcome directly; it never rejects for
+an operational conflict.
+
+```js
+const result = await app.loadPluginGroup([
+  pluginA,
+  [pluginB, { prefix: '/b' }],
+  { plugin: pluginC, id: 'plugin-c', dependsOn: ['plugin-a-name'] }
+], {
+  name: 'billing-group',
+  key: 'billing-group-v1', // idempotency key
+  prefix: '/api'
+})
+
+if (!result.ok) {
+  // result.status is 'failed' | 'cancelled' | 'duplicate'
+  for (const conflict of result.conflicts) {
+    console.error(conflict.type, conflict.instance, conflict.message)
+  }
+  // The old graph is still serving; fix the group and call again.
+}
+```
+
+The returned object has the following shape:
+
+| Field | Description |
+| --- | --- |
+| `status` | One of `'success'`, `'failed'`, `'cancelled'`, `'duplicate'`. |
+| `ok` | `true` when the requested group is present in the live graph. For a `duplicate` result this mirrors the originating operation. |
+| `operationId` / `callId` | Ids of the operation and of this specific call. |
+| `published` | Entries published by this operation, with their resolved names and route counts. |
+| `skipped` | Entries skipped because the same plugin instance appeared twice in the group. |
+| `conflicts` | Structured conflicts (`type`, `code`, `message`, `target`, `instance`) pointing at the conflicting entry. |
+| `error` / `errorCode` | The original failure, when available. |
+| `duplicateOf` | For `duplicate` results, the operation this call coalesced with. |
+| `retry(overrides?)` | Re-run the same group; a failed or cancelled key starts a fresh attempt. |
+
+**Idempotency and repeated triggers.** Calls with the same `key` (or the same
+normalized plugin references and prefix) coalesce onto one operation while it is
+in flight; a repeated call after success resolves with `status: 'duplicate'` and
+does not execute the plugins again. Listing the same plugin function twice in one
+group applies it once and reports the second entry in `skipped`.
+
+**Cancellation.** Pass an `AbortSignal` via `options.signal`, or use the fluent
+builder's handle:
+
+```js
+const handle = app.pluginGroup({ key: 'reload', prefix: '/v2' })
+  .add(pluginA)
+  .add(pluginB)
+  .start()
+
+// Later, e.g. on shutdown or a new reload request:
+handle.cancel()
+const result = await handle.promise // { status: 'cancelled', ok: false }
+```
+
+Cancellation discards the sandbox and publishes nothing.
+
+**Compatibility.** The new API coexists with `register` and changes none of its
+semantics: ordinary encapsulation, decorator visibility, prefix composition,
+hooks, schemas and the 404 chain keep working. A group loaded onto a running
+instance inherits the live root hooks, request/reply decorator chains, error
+handler and other cross-cutting context, while its routes are merged into the
+shared router. Existing routes and in-flight requests keep serving while a group
+is validated and published.
+
+Conflict codes such as `FST_ERR_PLUGIN_GROUP_CONFLICT` and
+`FST_ERR_PLUGIN_GROUP_INVALID` are documented in [Errors](./Errors.md).
