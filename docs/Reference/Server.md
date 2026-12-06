@@ -18,6 +18,7 @@ describes the properties available in that options object.
   - [`maxRequestsPerSocket`](#maxrequestspersocket)
   - [`requestTimeout`](#requesttimeout)
   - [`bodyLimit`](#bodylimit)
+  - [`contentTypeParserMode`](#contenttypeparsermode)
   - [`onProtoPoisoning`](#onprotopoisoning)
   - [`onConstructorPoisoning`](#onconstructorpoisoning)
   - [`logger`](#logger)
@@ -301,6 +302,19 @@ The default body reader sends [`FST_ERR_CTP_BODY_TOO_LARGE`](./Errors.md#fst_err
 reply, if the size of the body exceeds this limit.
 If [`preParsing` hook](./Hooks.md#preparsing) is provided, this limit is applied
 to the size of the stream the hook returns (i.e. the size of "decoded" body).
+
+### `contentTypeParserMode`
+<a id="factory-content-type-parser-mode"></a>
+
++ Default: `'legacy'`
+
+Selects how the content type parser behaves: `'legacy'` keeps the historical
+behavior, `'normalized'` folds duplicated `content-type` headers and reports
+parser failures without their own status code as the stable
+`400 FST_ERR_CTP_PARSER_FAILED` error category. The mode can be switched —
+and rolled back — at runtime with
+[`setContentTypeParserMode`](./ContentTypeParser.md), without restarting the
+instance. See [Parser mode](./ContentTypeParser.md) for details.
 
 ### `onProtoPoisoning`
 <a id="factory-on-proto-poisoning"></a>

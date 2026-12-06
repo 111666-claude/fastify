@@ -266,6 +266,8 @@ function fastify (serverOptions) {
     // custom parsers
     addContentTypeParser: ContentTypeParser.helpers.addContentTypeParser,
     hasContentTypeParser: ContentTypeParser.helpers.hasContentTypeParser,
+    addContentTypeAlias: ContentTypeParser.helpers.addContentTypeAlias,
+    setContentTypeParserMode: ContentTypeParser.helpers.setContentTypeParserMode,
     getDefaultJsonParser: ContentTypeParser.defaultParsers.getDefaultJsonParser,
     defaultTextParser: ContentTypeParser.defaultParsers.defaultTextParser,
     removeContentTypeParser: ContentTypeParser.helpers.removeContentTypeParser,
@@ -467,6 +469,13 @@ function fastify (serverOptions) {
     server: fastify,
     config: {}
   })
+
+  // Apply the initial content type parser mode ('legacy' unless the
+  // `contentTypeParserMode` option says otherwise). The mode lives in a
+  // shared, mutable box read on every request, so it can be switched — and
+  // rolled back — at runtime via `setContentTypeParserMode` without
+  // restarting the instance.
+  fastify[kContentTypeParser].setMode(options.contentTypeParserMode || 'legacy')
 
   // Set the default 404 handler
   fastify.setNotFoundHandler()

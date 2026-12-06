@@ -1,6 +1,6 @@
 import { IncomingMessage } from 'node:http'
 import { expect } from 'tstyche'
-import fastify, { FastifyBodyParser } from '../../fastify.js'
+import fastify, { FastifyBodyParser, FastifyInstance } from '../../fastify.js'
 import { FastifyRequest } from '../../types/request.js'
 
 expect(fastify().addContentTypeParser('contentType', function (request, payload, done) {
@@ -68,3 +68,11 @@ expect(fastify().removeContentTypeParser('contentType')).type.toBe<void>()
 expect(fastify().removeContentTypeParser(/contentType+.*/)).type.toBe<void>()
 expect(fastify().removeContentTypeParser(['contentType', /contentType+.*/])).type.toBe<void>()
 expect(fastify().removeContentTypeParser).type.not.toBeCallableWith({})
+
+expect(fastify().addContentTypeAlias('text/json', 'application/json')).type.toBe<FastifyInstance>()
+expect(fastify().addContentTypeAlias).type.not.toBeCallableWith('text/json')
+expect(fastify().addContentTypeAlias).type.not.toBeCallableWith('text/json', 42)
+
+expect(fastify().setContentTypeParserMode('legacy')).type.toBe<FastifyInstance>()
+expect(fastify().setContentTypeParserMode('normalized')).type.toBe<FastifyInstance>()
+expect(fastify().setContentTypeParserMode).type.not.toBeCallableWith('bogus')

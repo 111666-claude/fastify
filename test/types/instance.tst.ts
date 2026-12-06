@@ -321,6 +321,7 @@ type InitialConfig = Readonly<{
   requestIdHeader?: string | false,
   http2SessionTimeout?: number,
   useSemicolonDelimiter?: boolean,
+  contentTypeParserMode?: 'legacy' | 'normalized',
   routerOptions?: FastifyRouterOptions<RawServerDefault>
 }>
 

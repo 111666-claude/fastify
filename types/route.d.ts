@@ -66,6 +66,7 @@ export interface RouteShorthandOptions<
   validatorCompiler?: FastifySchemaCompiler<NoInfer<SchemaCompiler>>;
   serializerCompiler?: FastifySerializerCompiler<NoInfer<SchemaCompiler>>;
   bodyLimit?: number;
+  allowEmptyBody?: boolean;
   handlerTimeout?: number;
   logLevel?: LogLevel;
   logSerializers?: Record<string, (value: any) => any>;

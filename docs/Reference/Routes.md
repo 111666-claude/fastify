@@ -115,6 +115,11 @@ fastify.route(options)
   larger than this number of bytes. Must be an integer. You may also set this
   option globally when first creating the Fastify instance with
   `fastify(options)`. Defaults to `1048576` (1 MiB).
+* `allowEmptyBody`: whether the route accepts an empty request payload. Must
+  be a boolean, defaults to `false`. When `true`, an empty body is not passed
+  to the content type parser and the handler observes
+  `request.body === undefined`; when `false` (or unset), an empty JSON body is
+  rejected with `FST_ERR_CTP_EMPTY_JSON_BODY` as usual.
 * `handlerTimeout`: maximum number of milliseconds for the route's full
   lifecycle. Overrides the server-level
   [`handlerTimeout`](./Server.md#factory-handler-timeout). Must be an integer

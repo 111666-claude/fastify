@@ -189,6 +189,53 @@ fastify.addContentTypeParser('text/xml', function (request, payload, done) {
 })
 ```
 
+#### addContentTypeAlias
+
+`addContentTypeAlias(alias, canonical)` maps a legacy media type to the parser
+of an already registered canonical media type. It is meant for migration
+windows in which old clients keep sending a media type your routes no longer
+register directly:
+
+```js
+fastify.addContentTypeAlias('text/json', 'application/json')
+```
+
+Requests to the alias — with or without parameters, e.g.
+`text/json; charset=utf-8` — are handled by the canonical parser. The
+canonical parser must be registered before the alias is added; otherwise
+`addContentTypeAlias` throws `FST_ERR_CTP_ALIAS_UNKNOWN`. If the canonical
+parser is removed afterwards, requests to the alias degrade explicitly to
+`415 FST_ERR_CTP_INVALID_MEDIA_TYPE`. Aliases are removed by
+`removeAllContentTypeParsers` and, like parsers, cannot be added once the
+instance has started.
+
+#### Parser mode: `legacy` and `normalized`
+
+The parser can run in two modes, selected with the
+[`contentTypeParserMode`](./Server.md#contenttypeparsermode) instance option
+and switchable at runtime — without restarting the instance — via
+`fastify.setContentTypeParserMode('legacy' | 'normalized')`. The mode is read
+on every request and shared with encapsulated contexts, so a single call
+enables or rolls back the normalized behavior for the whole instance. The
+default is `'legacy'`.
+
+In `normalized` mode:
+
++ Duplicated `content-type` headers (folded by clients or proxies into a
+  comma-separated value) are collapsed when every entry normalizes to the
+  same media type and parameters. Conflicting duplicates degrade explicitly
+  to `415 FST_ERR_CTP_INVALID_MEDIA_TYPE`.
++ A parser that fails — synchronously or via `done(err)` — with an error that
+  carries no `statusCode` of its own is reported as
+  `400 FST_ERR_CTP_PARSER_FAILED`, a stable error category, instead of a
+  generic 500. The original error is available on `error.cause`. Errors that
+  already carry a `statusCode` (such as `FST_ERR_CTP_BODY_TOO_LARGE`) are
+  passed through unchanged in both modes.
+
+In both modes, parser selection and body decoding share the same normalized
+`ContentType` result, so requests whose `content-type` parameters differ only
+in case or quoting always reach the same parser.
+
 #### Body Parser
 The request body can be parsed in two ways. First, add a custom content type
 parser and handle the request stream. Or second, use the `parseAs` option in the

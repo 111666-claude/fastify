@@ -650,6 +650,19 @@ export interface FastifyInstance<
   addContentTypeParser: AddContentTypeParser<RawServer, RawRequest, RouteGenericInterface, FastifySchema, TypeProvider>;
   hasContentTypeParser: hasContentTypeParser;
   /**
+   * Add a legacy media type alias that resolves to the parser of a canonical,
+   * already registered media type. Useful while migrating clients off a
+   * legacy media type.
+   */
+  addContentTypeAlias(alias: string, canonical: string): FastifyInstance<RawServer, RawRequest, RawReply, Logger,
+    TypeProvider>;
+  /**
+   * Switch the content type parser mode ('legacy' | 'normalized'). Read on
+   * every request, so it can be changed — and rolled back — at runtime
+   * without restarting the instance.
+   */
+  setContentTypeParserMode(mode: 'legacy' | 'normalized'): FastifyInstance<RawServer, RawRequest, RawReply, Logger, TypeProvider>;
+  /**
    * Remove an existing content type parser
    */
   removeContentTypeParser: removeContentTypeParser
@@ -712,6 +725,7 @@ export interface FastifyInstance<
     requestIdHeader?: string | false,
     http2SessionTimeout?: number,
     useSemicolonDelimiter?: boolean,
+    contentTypeParserMode?: 'legacy' | 'normalized',
     routerOptions?: FastifyRouterOptions<RawServer>
   }>
 }

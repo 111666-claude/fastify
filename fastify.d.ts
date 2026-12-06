@@ -134,6 +134,7 @@ declare namespace fastify {
     pluginTimeout?: number,
     bodyLimit?: number,
     handlerTimeout?: number,
+    contentTypeParserMode?: 'legacy' | 'normalized',
     maxParamLength?: number,
     logController?: LogControllerClass,
     exposeHeadRoutes?: boolean,
