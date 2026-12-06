@@ -1365,6 +1365,12 @@ Be careful when deciding to listen on all interfaces; it comes with inherent
 [security
 risks](https://web.archive.org/web/20170711105010/https://snyk.io/blog/mongodb-hack-and-secure-defaults/).
 
+When listening on `localhost`, the server is ready only after every resolved
+address has been bound. If any of those addresses cannot be bound (for
+example, because the port is already in use on one of them), `listen` fails
+with that error and every socket opened by the attempt is closed again, so no
+half-started server is left behind and `listen` can be retried.
+
 The default is to listen on `port: 0` (which picks the first available open
 port) and `host: 'localhost'`:
 

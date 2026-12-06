@@ -31,6 +31,27 @@ test('close callback', (t, testDone) => {
   })
 })
 
+test('close is idempotent - repeated calls run onClose hooks once and all resolve', async t => {
+  t.plan(4)
+  const fastify = Fastify()
+  let onCloseCalls = 0
+  fastify.addHook('onClose', () => {
+    onCloseCalls++
+  })
+
+  await fastify.listen({ port: 0 })
+
+  // concurrent repeated closes
+  await Promise.all([fastify.close(), fastify.close()])
+  t.assert.strictEqual(onCloseCalls, 1, 'onClose hooks ran exactly once')
+  t.assert.strictEqual(fastify.server.listening, false)
+
+  // sequential repeated close still resolves
+  await fastify.close()
+  t.assert.strictEqual(onCloseCalls, 1, 'onClose hooks did not run again')
+  t.assert.strictEqual(fastify.server.listening, false)
+})
+
 test('inside register', (t, done) => {
   t.plan(5)
   const fastify = Fastify()

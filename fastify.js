@@ -37,7 +37,7 @@ const {
   kLogController
 } = require('./lib/symbols.js')
 
-const { createServer } = require('./lib/server')
+const { createServer, closeServerBindings } = require('./lib/server')
 const Reply = require('./lib/reply')
 const Request = require('./lib/request')
 const Context = require('./lib/context.js')
@@ -446,18 +446,21 @@ function fastify (serverOptions) {
         // We must call close on the server even if we are not listening
         // otherwise memory will be leaked.
         // https://github.com/nodejs/node/issues/48604
-        if (!options.serverFactory || fastify[kState].listening) {
-          instance.server.close(function (err) {
-            /* c8 ignore next 6 */
-            if (err && err.code !== 'ERR_SERVER_NOT_RUNNING') {
-              done(null)
-            } else {
-              done()
-            }
-          })
-        } else {
-          process.nextTick(done, null)
-        }
+        const serverClosed = new Promise((resolve) => {
+          if (!options.serverFactory || fastify[kState].listening) {
+            instance.server.close(() => resolve())
+          } else {
+            process.nextTick(resolve)
+          }
+        })
+
+        // The instance is closed only once every bound socket has drained:
+        // wait for the secondary servers (the extra sockets bound when
+        // listening on localhost) as well as the main server.
+        Promise.all([serverClosed, closeServerBindings(instance)]).then(
+          () => done(),
+          /* c8 ignore next - close handlers never reject */ () => done()
+        )
       })
     })
   })

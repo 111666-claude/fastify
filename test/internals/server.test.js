@@ -2,9 +2,12 @@
 
 const { test } = require('node:test')
 const proxyquire = require('proxyquire')
+const { networkInterfaces } = require('node:os')
 
 const Fastify = require('../../fastify')
 const { createServer } = require('../../lib/server')
+
+const isIPv6Missing = !Object.values(networkInterfaces()).flat().some(({ family }) => family === 'IPv6')
 
 const handler = (req, res) => {
   res.writeHead(200, { 'Content-Type': 'application/json' })
@@ -70,7 +73,7 @@ test('DNS returns empty binding', (t, done) => {
   })
 })
 
-test('DNS returns more than two binding', (t, done) => {
+test('DNS returns more than two binding', { skip: isIPv6Missing }, (t, done) => {
   t.plan(2)
   const { createServer } = proxyquire('../../lib/server', {
     'node:dns': {
@@ -78,7 +81,9 @@ test('DNS returns more than two binding', (t, done) => {
         cb(null, [
           { address: '::1', family: 6 },
           { address: '127.0.0.1', family: 4 },
-          { address: '0.0.0.0', family: 4 }
+          // dns.lookup may return duplicated addresses, they must be
+          // bound only once
+          { address: '::1', family: 6 }
         ])
       }
     }
